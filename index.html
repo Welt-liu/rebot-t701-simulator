@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#09090d">
+    <title>T701-HT 双臂仿真 · Dual-arm Simulator</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <main class="workspace">
+      <div id="viewport" class="viewport" role="region" aria-label="三维仿真 / 3D simulation">
+        <div id="loading" class="card loading" role="status">正在加载机器人模型… / Loading robot…</div>
+      </div>
+
+      <div class="overlay-top">
+        <header class="card identity-card" data-label="仿真" data-label-en="SIMULATOR">
+          <span class="brand-mark" aria-label="reBot">reBot</span>
+          <div>
+            <h1>T701-HT <span><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">双臂仿真</span><span class="bilingual-en" lang="en">Dual-arm Simulator</span></span></span></h1>
+            <div class="runtime"><i aria-hidden="true"></i><span id="runtime">正在加载 / Loading MuJoCo WASM</span></div>
+          </div>
+        </header>
+
+        <div class="card scene-tools" data-label="控制" data-label-en="CONTROL" aria-label="夹爪控制与视图 / Gripper controls and view">
+          <div class="gizmo-toolbar">
+            <div class="gizmo-switch" role="group" aria-label="选择夹爪 / Select gripper">
+              <button id="gizmo-left" type="button" aria-pressed="true" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">左臂</span><span class="bilingual-en" lang="en">Left</span></span></button>
+              <button id="gizmo-right" type="button" aria-pressed="false" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">右臂</span><span class="bilingual-en" lang="en">Right</span></span></button>
+            </div>
+            <div class="gizmo-switch" role="group" aria-label="操作方式 / Transform mode">
+              <button id="gizmo-translate" type="button" aria-pressed="true" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">平移</span><span class="bilingual-en" lang="en">Move</span></span></button>
+              <button id="gizmo-rotate" type="button" aria-pressed="false" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">旋转</span><span class="bilingual-en" lang="en">Rotate</span></span></button>
+            </div>
+          </div>
+          <div class="view-actions" role="group" aria-label="视图 / View">
+            <button id="camera" class="button" type="button" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">重置视角</span><span class="bilingual-en" lang="en">Reset view</span></span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay-dock">
+        <aside class="card cartesian-card" data-label="位置" data-label-en="POSITION" aria-labelledby="cartesian-title">
+          <details id="cartesian-panel" open>
+            <summary class="card-heading">
+              <div>
+                <h2 id="cartesian-title"><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">实时位置</span><span class="bilingual-en" lang="en">Live Position</span></span></h2>
+              </div>
+              <span class="panel-chevron" aria-hidden="true"></span>
+            </summary>
+            <div id="arm-controls" class="arm-controls"></div>
+          </details>
+        </aside>
+
+        <section class="card transport-card" data-label="物理" data-label-en="PHYSICS" aria-label="仿真控制与状态 / Simulation controls and status">
+          <div class="sim-controls" aria-label="仿真控制 / Simulation controls">
+            <button id="play" class="button button-primary" type="button" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">暂停</span><span class="bilingual-en" lang="en">Pause</span></span></button>
+            <button id="step" class="button" type="button" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">单步</span><span class="bilingual-en" lang="en">Step</span></span></button>
+            <button id="reset" class="button" type="button" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">归零</span><span class="bilingual-en" lang="en">Reset</span></span></button>
+            <button id="demo" class="button button-demo" type="button" aria-pressed="false" disabled><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">演示轨迹</span><span class="bilingual-en" lang="en">Demo</span></span></button>
+          </div>
+          <dl class="scene-readouts">
+            <div><dt><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">仿真时间</span><span class="bilingual-en" lang="en">Sim time</span></span></dt><dd><output id="time">0.000</output> <span>s</span></dd></div>
+            <div><dt><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">接触点</span><span class="bilingual-en" lang="en">Contacts</span></span></dt><dd><output id="contacts">—</output></dd></div>
+            <div><dt><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">物理步长</span><span class="bilingual-en" lang="en">Timestep</span></span></dt><dd><output id="timestep">—</output> <span>ms</span></dd></div>
+            <div><dt><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">重力</span><span class="bilingual-en" lang="en">Gravity</span></span></dt><dd><output id="gravity">—</output> <span>m/s²</span></dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <div class="card view-meta" aria-hidden="true"><b>Z ↑</b><span class="bilingual"><span class="bilingual-zh" lang="zh-CN">· 拖动手柄控制夹爪 · 拖动空白旋转视角</span><span class="bilingual-en" lang="en">Drag handles to move grippers · Drag background to orbit</span></span></div>
+    </main>
+
+    <template id="arm-panel">
+      <section class="arm-panel">
+        <h3></h3>
+        <div class="pose-group position-fields" role="group" aria-label="实时位置（米） / Live position (m)"></div>
+        <p class="arm-status" role="status" hidden>就绪 / Ready</p>
+      </section>
+    </template>
+    <template id="pose-row">
+      <div class="pose-row"><span class="pose-axis"></span><output aria-live="off">—</output></div>
+    </template>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
