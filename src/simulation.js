@@ -12,6 +12,7 @@ const DAMPING = [10, 10, 6, 5, 2.5, 1.1, 0.7];
 const ARMATURE = [0.025, 0.025, 0.011, 0.010, 0.004, 0.002, 0.002];
 const modelUrl = new URL('../models/T701-HT.urdf', import.meta.url);
 const meshUrl = (name) => new URL(`../models/meshes/${encodeURIComponent(name)}`, import.meta.url);
+const wasmUrl = new URL('../vendor/mujoco/mujoco.wasm', import.meta.url);
 
 function vector(element, attribute, fallback) {
   return element?.hasAttribute(attribute)
@@ -25,8 +26,34 @@ async function fetchAsset(url) {
   return response;
 }
 
-export async function loadSimulation() {
-  const [mujoco, response] = await Promise.all([loadMujoco(), fetchAsset(modelUrl)]);
+async function fetchBinary(url) {
+  if (typeof DecompressionStream === 'function') {
+    try {
+      const packed = await fetchAsset(new URL(`${url.href}.gzbin`));
+      const bytes = new Uint8Array(await packed.arrayBuffer());
+      // Some static hosts transparently decode gzip. Accept either representation.
+      if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.buffer;
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return await new Response(stream).arrayBuffer();
+    } catch (error) {
+      console.warn('Compressed resource unavailable; using original:', url.pathname, error);
+    }
+  }
+  return (await fetchAsset(url)).arrayBuffer();
+}
+
+async function loadRuntime() {
+  performance.mark('t701:wasm-start');
+  const options = typeof DecompressionStream === 'function'
+    ? { wasmBinary: new Uint8Array(await fetchBinary(wasmUrl)) } : {};
+  const mujoco = await loadMujoco(options);
+  performance.mark('t701:wasm-ready');
+  return mujoco;
+}
+
+async function loadModelAssets() {
+  performance.mark('t701:models-start');
+  const response = await fetchAsset(modelUrl);
   const document = new DOMParser().parseFromString(await response.text(), 'application/xml');
   const robot = document.documentElement;
   if (robot.localName !== 'robot') throw new Error('无法解析 T701-HT URDF');
@@ -69,9 +96,19 @@ export async function loadSimulation() {
   compiler.setAttribute('fusestatic', 'false');
 
   const meshes = new Map(await Promise.all(Array.from(meshNames, async (name) => [
-    name, await (await fetchAsset(meshUrl(name))).arrayBuffer(),
+    name, await fetchBinary(meshUrl(name)),
   ])));
+  performance.mark('t701:models-ready');
+  return { robot, joints, visuals, meshes };
+}
+
+export async function loadSimulation() {
+  const [mujoco, { robot, joints, visuals, meshes }] = await Promise.all([
+    loadRuntime(), loadModelAssets(),
+  ]);
+  performance.mark('t701:compile-start');
   const model = compileModel(mujoco, new XMLSerializer().serializeToString(robot), meshes, joints);
+  performance.mark('t701:compile-ready');
   return new Simulation(mujoco, model, joints, visuals, meshes);
 }
 

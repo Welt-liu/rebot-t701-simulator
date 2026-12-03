@@ -1,6 +1,7 @@
 import { CartesianControl, poseFields } from './cartesian.js';
 import { JOINTS_PER_ARM, loadSimulation } from './simulation.js';
 import { createViewport } from './viewport.js';
+import { persistRuntime } from './cache.js';
 
 const get = (id) => document.getElementById(id);
 const play = get('play');
@@ -239,6 +240,10 @@ async function main() {
   panels.forEach((_, arm) => capture(arm));
   updateReadout();
   requestAnimationFrame(frame);
+  requestAnimationFrame(() => {
+    performance.mark('t701:interactive');
+    window.__t701CacheReady = persistRuntime().catch((error) => console.warn('Runtime cache unavailable:', error));
+  });
 }
 
 main().catch((error) => {

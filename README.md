@@ -35,3 +35,19 @@ reBot 绿色标识；所有强调色为绿色。中英文在同一位置每 3 �
 ## GitHub Pages
 
 `main` 保存源码，`gh-pages` 保存 `npm run build` 生成的静态内容。Pages 使用 `gh-pages` 分支根目录；所有资源使用相对路径，支持项目子路径。
+
+## 加载优化与测速
+
+构建将运行资源放入 `dist/assets/<内容版本>/`，生成 STL 与 WASM 的无损 gzip 文件（`.gzbin`）。浏览器支持 `DecompressionStream` 时优先下载压缩文件，下载或解压失败时自动回退原文件；WASM 初始化与 URDF/STL 下载同时进行。模型几何、惯量和控制参数保持一致。
+
+页面显示后安装 Service Worker，将当前版本的运行资源缓存到本机，再次打开可复用缓存。HTML 和 Service Worker 保持更新检查；内容版本变化时使用新资源并清理旧缓存。缓存需要 HTTPS 或 localhost，禁用缓存时仍可正常仿真。`npm start` 另提供文本 HTTP gzip、ETag 和带版本资源的长期缓存。静态托管无需配置特殊响应头即可使用 `.gzbin` 和 Service Worker。
+
+浏览器测速无需额外 npm 依赖，需要已安装 Chromium/Chrome。先启动网站，在另一终端运行：
+
+```bash
+npm run benchmark -- http://127.0.0.1:8080 /tmp/t701-benchmark.json
+```
+
+默认在 1280×800 的无头 Chromium 中模拟 20 Mbps 下载、40 ms 延迟，执行三轮全新浏览器环境的首次打开与缓存后的再次打开，记录机器人首帧可操作时间、网络字节数和各加载阶段，并检查演示、暂停、归零、单步及视图按钮。截图与 JSON 保存在指定位置。可用 `CHROME_BIN` 指定浏览器，`TRIALS`、`MBPS`、`LATENCY_MS` 修改条件，`NO_DECOMPRESSION=1`、`NO_SW=1` 验证兼容回退。再次打开测试会先等待后台缓存完成。
+
+2026-12-03 的本地对比结果见 [测速报告](performance/2026-12-03.md)。这些数值用于相同设备与服务条件下的版本比较，实际线上速度取决于网络、浏览器和设备。
